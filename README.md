@@ -1,74 +1,267 @@
-# sankranthi-analysis
-What can a planner actually infer about January 2027? Farmers reported delayed paddy purchases in Telangana in November. In Kerala, expanded pilgrimage services coexist with crowding concerns. Neither observation tells us how much a shop will sell in January. Sankranthi Pulse keeps the observation, interpretation and preparation decision separate.
+# Sankranthi / Pongal 2027 South India Market & Sentiment Analysis Pipeline
 
-Quick start · Python 3.12
-Clone and enter the project.
+A comprehensive, AI-driven market intelligence, agricultural economics, and cultural sentiment analysis pipeline powered by Python, LangChain, Google's Gemini API (`gemini-3.5-flash-lite`), and Google Search grounding.
 
-git clone https://github.com/pcharankumar9515-blip/Sankranthi-Business-Sentiment-Analysis
-Create and activate a virtual environment. In Windows PowerShell:
+## Table of Contents
 
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-On Linux:
+1. Project Overview
+2. Architecture & Code Breakdown
+3. Prompt Engineering & Analytical Framework (Tasks 1–10)
+4. Prerequisites & Installation
+5. Configuration
+6. Usage & Execution
+7. Important Implementation Notes
+8. Output Specification
+9. Troubleshooting
 
-python3.12 -m venv .venv
-source .venv/bin/activate
-Install and run all 15 assessments offline.
+---
 
-python -m pip install -r requirements.txt
-python main.py --all --offline
-python main.py --verify
-Verification defaults to the packaged offline example. To check a new run, pass its printed bundle directory after --verify.
+## 1. Project Overview
 
-Inspect genuine Gemini results or run your own. Saved live examples and content review cover Andhra Pradesh and Telangana. Both used gemini-3.6-flash. Google reported a daily quota limit on Tamil Nadu; no completed five-state live report is claimed.
+This project executes a multidisciplinary research pipeline designed to evaluate cultural, business, consumer, tourism, and agricultural harvesting sentiment ahead of the Sankranthi / Pongal 2027 festival season (approximately January 14–17, 2027).
 
-python main.py --verify examples/live/andhra-pradesh
-python main.py --verify examples/live/telangana
-For fresh generation, configure an authorized key in your environment or a local copy of .env.example named .env. GOOGLE_API_KEY takes precedence over GEMINI_API_KEY. Override GEMINI_MODEL only if needed.
+**Research Period:** December 2026 – January 2027.
 
-python main.py --state "Kerala" --live
-python main.py --all --live
-After an interruption, append --resume PATH to the full live command, replacing PATH with the printed state-checkpoint directory. Verified matching states are reused. A quota failure does not produce an offline substitute.
+### States Covered
 
-Open the dashboard.
+- **Andhra Pradesh:** Bhogi, Sankranti, Kanuma, Mukkanuma.
+- **Telangana:** Bhogi, Sankranti, Kanuma, Mukkanuma.
+- **Tamil Nadu:** Bhogi, Thai Pongal, Mattu Pongal, Kaanum Pongal.
+- **Kerala:** Makaravilakku, Sabarimala pilgrimage activity, and local seasonal observances.
+- **Karnataka:** Makara Sankranti, Suggi, and Ellu-Bella traditions.
 
-python -m streamlit run dashboard.py
-Compare the three time perspectives in Season overview. In Analysis studio, open a saved live state without spending quota.
+The system emphasizes evidence-based analysis, source provenance, strict data validation, non-fabrication policies, and machine-readable JSON outputs suitable for downstream data ingestion, dashboards, and automated reporting.
 
-Challenge coverage
-State	Cultural	Business	Harvesting / agriculture
-Andhra Pradesh	Bhogi-season village celebrations	Inter-state travel	Paddy procurement
-Telangana	Hyderabad kite celebrations	Transport and kite markets	Paddy purchases
-Tamil Nadu	Pongal meals and community visits	Gift packs and holiday buses	Sugarcane procurement
-Kerala	Makaravilakku pilgrimage	Visitor services	Paddy finance, without claiming a festival effect
-Karnataka	Suggi and Ellu Bella	Transport cost context	Cane price disputes
-Every full run validates 15 distinct assessments. Each has a rationale, conditional outlook, limitations, opportunities, risks, preparation and scoped references. JSON preserves the dated evidence; CSV is the tabular export.
+## 2. Architecture & Code Breakdown
 
-How it works
+The project uses Python, python-dotenv, and langchain-google-genai.
 
-The challenge's prompt automation is implemented as observable analytical stages: scope, dated evidence, signal assessment, classification, conditional outlook, preparation and validation. It does not request hidden reasoning. Find the actual SYSTEM prompt, LangChain/Gemini structured-output chain, state and evidence checks, and safe provider diagnostics. The CLI and dashboard are the executable entry points; see the technical and evidence guide.
+### A. Environment & Dependencies Initialization
 
-Explore the product
-Season overview compares states without ranking them. Regional explorer, Business intelligence and Harvest watch show the same report at different levels of detail.
-Evidence explorer filters by state, perspective, topic, publisher, publication interval and period. Expand a reference for its original source.
-Readiness planner changes the operational checklist when you change a hypothetical assumption, without inventing demand or revenue. Planner preview.
-Analysis studio runs the full offline or live workflow and downloads the active report.
-Repository map
-main.py · dashboard.py       CLI and Streamlit entry points
-pulse/                      contracts, provider, diagnostics, analysis, planner, exports
-data/                       current registry and legacy verification snapshot
-examples/season/            full offline suite
-examples/live/              individually verified state bundles
-tests/ · .github/workflows/  regression tests and cross-platform CI
-docs/                       methodology, screenshots and narrated walkthrough
-Verification and limitations
-44 tests passed locally; 95% statement coverage of the core package. The Streamlit regression switches from a saved live state back to the full offline report. The CI badge links to the actual hosted results.
+```python
+import os
+from dotenv import load_dotenv
+from langchain_google_genai import ChatGoogleGenerativeAI
 
-python -m pip install -r requirements-dev.txt
-python -m pytest --cov=pulse
-ruff check main.py dashboard.py pulse tests
-mypy pulse main.py
-bandit -q -r pulse main.py dashboard.py
-This is a curated 4 December 2026 snapshot, not a live news feed or a public-opinion poll. The 37 records support five negative and one mixed current assessment; nine remain insufficient. Every cell still has a conditional planning outlook. A verified manifest detects inconsistencies, not factual truth or authorship. Windows and Ubuntu CI results are available from the badge above.
+load_dotenv()
+```
 
-Developed by P.Charan Kumar (https://github.com/pcharankumar9515-blip/Sankranthi-Business-Sentiment-Analysis) for the SelfAttention.in Sankranthi Business Sentiment Challenge.
+`load_dotenv()` loads environment variables from the local `.env` file, ensuring sensitive API credentials are separated from source code.
+
+### B. LLM Client Configuration
+
+```python
+llm = ChatGoogleGenerativeAI(
+    model="gemini-3.5-flash-lite",
+    google_api_key=os.getenv("GOOGLE_API_KEY"),
+    max_output_tokens=65536,
+    max_retries=2,
+)
+```
+
+- `model`: Specifies the Gemini model.
+- `google_api_key`: Retrieves the API key securely from environment variables.
+- `max_output_tokens`: Sets the requested maximum output-token budget, subject to model and API limits.
+- `max_retries`: Configures retries for supported transient failures.
+
+### C. Google Search Grounding Binding
+
+```python
+llm_with_search = llm.bind_tools([
+    {"google_search": {}}
+])
+```
+
+This binds Google Search as a tool, subject to support in the installed Gemini API and LangChain integration. It helps retrieve current information, including regional news, agricultural market information, weather updates, and source URLs.
+
+### D. Invocation & Telemetry Output
+
+```python
+response = llm_with_search.invoke(
+    """Your complete system prompt here"""
+)
+
+print("Type of response:", type(response).__name__)
+print("Answer:", response.content)
+print("Token usage:", response.usage_metadata)
+```
+
+The script captures:
+
+- Response object type (`AIMessage`).
+- Generated response content.
+- Token usage metadata, when provided by the API.
+
+## 3. Prompt Engineering & Analytical Framework (Tasks 1–10)
+
+The analytical framework assigns four expert perspectives:
+
+1. Senior South Indian Market Research Analyst.
+2. Cultural Intelligence Analyst.
+3. Agricultural Economist.
+4. Business Sentiment Analyst.
+
+### Breakdown of the 10 Analytical Tasks
+
+| Task | Module Name | Detailed Responsibilities |
+|---|---|---|
+| 1 | Business Region Identification | Identifies metropolitan cities, Tier 2/3 commercial hubs, agricultural districts, trading centres, and pilgrimage/tourism regions across all five states. |
+| 2 | Reliable Data Sourcing | Identifies official, business, regional news, and digital sentiment sources with URLs, publication dates, and retrieval dates. |
+| 3 | Cultural Sentiment Analysis | Evaluates local traditions, festivals, fairs, pilgrimages, and regional cultural differences. |
+| 4 | Business & Consumer Sentiment | Evaluates retail, textiles, electronics, FMCG, sweets, commodities, hospitality, logistics, dairy/poultry, and entertainment. |
+| 5 | Harvesting & Agricultural Sentiment | Tracks paddy, sugarcane, maize, groundnut, sesame, jaggery, pulses, coconut, and horticulture. |
+| 6 | Dual-Metric Sentiment Scoring | Assigns sentiment scores from -1.00 to +1.00 and confidence scores from 0 to 100 across five dimensions. |
+| 7 | Historical Benchmarking | Compares 2027 indicators with 2026 and 2025, identifying unavailable historical information. |
+| 8 | Regional Consolidation | Consolidates insights at state, district/city, and sector levels. |
+| 9 | Data Quality & Validation Rules | Enforces missing-data handling, ISO 8601 dates, multi-source verification, deduplication, and fact/forecast separation. |
+| 10 | Final JSON & Analyst Summary | Generates structured JSON and an executive conclusion addressing seven strategic questions. |
+
+## 4. Prerequisites & Installation
+
+### System Requirements
+
+- Python 3.9 or higher.
+- Google Gemini API key from Google AI Studio.
+- Visual Studio Code or another Python IDE.
+- Internet connection for API access and search grounding.
+
+### Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/Raghavendrayenagandula/task-1.git
+
+cd task-1
+```
+
+Create a virtual environment.
+
+**Windows:**
+
+```bash
+python -m venv venv
+venv\Scripts\activate
+```
+
+**Linux/macOS:**
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
+pip install python-dotenv langchain-google-genai
+```
+
+## 5. Configuration
+
+Create a `.env` file in the project root directory.
+
+Add your Gemini API key:
+
+```env
+GOOGLE_API_KEY=your_actual_google_gemini_api_key_here
+```
+
+Ensure your `.gitignore` contains:
+
+```gitignore
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+```
+
+**Security Warning:** Never commit your actual API key or `.env` file to GitHub.
+
+## 6. Usage & Execution
+
+Run the Python script:
+
+```bash
+python simple_tut.py
+```
+
+### Saving Output Directly to a JSON File
+
+The generated response can be saved as a JSON file:
+
+```python
+import json
+
+with open(
+    "sankranthi_pongal_2027_analysis.json",
+    "w",
+    encoding="utf-8"
+) as f:
+    f.write(response.content)
+```
+
+For production use, validate the response using `json.loads()` before saving it as a trusted JSON artifact.
+
+## 7. Important Implementation Notes
+
+### Activating Google Search Grounding
+
+The project creates two LLM instances:
+
+- `llm`: Base Gemini model.
+- `llm_with_search`: Gemini model with Google Search tool binding.
+
+To use the search-enabled instance, invoke:
+
+```python
+response = llm_with_search.invoke(
+    """Your complete system prompt here"""
+)
+```
+
+Instead of:
+
+```python
+response = llm.invoke(
+    """Your complete system prompt here"""
+)
+```
+
+### Handling Tool Call Responses
+
+Depending on the installed LangChain integration version, inspect:
+
+```python
+print(response.tool_calls)
+print(response.content)
+print(response.usage_metadata)
+```
+
+Grounding metadata and citations should be checked when available. Tool binding alone does not guarantee that every response uses Google Search.
+
+## 8. Output Specification
+
+The expected output is a UTF-8 machine-readable JSON object.
+
+### Output Requirements
+
+| Field | Specification |
+|---|---|
+| Dates | ISO 8601 format (YYYY-MM-DD) |
+| Sentiment Score | Floating-point number between -1.00 and +1.00 |
+| Confidence Score | Integer between 0 and 100 |
+| Missing Data | Explicit `null` values |
+| Source Provenance | Source URLs, publication dates, and retrieval dates |
+| Regional Analysis | State, district/city, and sector levels |
+| Historical Analysis | 2027 comparison with 2026 and 2025 where data exists |
+
+### Expected Console Output
+
+```text
+Response Type: AIMessage
+
+Answer: JSON response containing state-wise
+cultural, business, consumer, tourism,
+and agricultural sentiment
